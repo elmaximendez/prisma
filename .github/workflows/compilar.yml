@@ -1,0 +1,54 @@
+name: Compilar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S plugin -B build -A x64 -DPRISMA_PRUEBAS=ON
+      - name: Compilar
+        run: cmake --build build --config Release --parallel --target Prisma_VST3 PrismaPruebas
+      - name: Pruebas del motor
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /O2 /EHsc /utf-8 motor\pruebas.cpp /Fe:pruebas.exe && pruebas.exe && node motor\comparar.js pruebas.exe
+      - name: Pruebas del plugin
+        shell: pwsh
+        run: |
+          $p = Start-Process build\PrismaPruebas_artefacts\Release\PrismaPruebas.exe -PassThru -Wait
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Armar el instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc instalador\Prisma.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Instalar y validar lo instalado con pluginval
+        shell: pwsh
+        run: |
+          $p = Start-Process (Get-ChildItem salida\Prisma-*.exe)[0].FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { exit 1 }
+          $v = "$env:CommonProgramFiles\VST3\Prisma.vst3"
+          Get-ChildItem $v -Recurse
+          if (-not (Test-Path "$v\Contents\x86_64-win\Prisma.vst3")) { exit 1 }
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip pv
+          $p = Start-Process pv\pluginval.exe -ArgumentList "--strictness-level 8 --validate-in-process --skip-gui-tests --validate `"$v`"" -PassThru -Wait -NoNewWindow
+          if ($p.ExitCode -ne 0) { exit 1 }
+          Get-ChildItem salida | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prisma-instalador-Windows
+          path: salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prisma-Windows-VST3
+          path: build/Prisma_artefacts/Release/VST3

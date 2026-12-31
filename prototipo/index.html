@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prisma</title>
+<meta name="claude:search" content="Demo de Prisma, un plugin de brillo en paralelo para voces y mezclas. El cristal tallado es la I del nombre PRISMA, escrito en letras enormes sobre un piso oscuro que lo refleja, a pantalla completa; los controles se abren en un menú desplegable. La voz entra como un haz blanco y se abre en dos abanicos de luz: Foco para definición y Aire para agudos. Cuida las eses, compara al mismo volumen, y se carga, graba y descarga audio. También: parallel shelving EQ, vocal air, high-frequency exciter.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0711;--ink:#f6eef4;--dim:#c3b4c4;--line:#f6eef42e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+html,body{height:100%;overflow:hidden}
+.inst{position:relative;height:100%;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stage{position:absolute;inset:0 0 auto;height:78%;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+h1{position:absolute;left:max(20px,4vw);top:16px;margin:0;font-weight:500;font-stretch:125%;font-size:40px;line-height:1;opacity:0;pointer-events:none}
+.bar{position:absolute;right:max(16px,2.5vw);top:16px;z-index:3;display:flex;gap:8px}
+#menu::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}#menu[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}
+#val{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:20px;font-weight:500;font-stretch:115%;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}#val.show{opacity:1;transition:none}
+#panel{position:absolute;z-index:2;right:max(16px,2.5vw);top:72px;width:436px;max-height:calc(100% - 88px);overflow-y:auto;overscroll-behavior:contain;padding:14px 18px;border:1px solid var(--line);border-radius:22px;background:#120a17f2;display:grid;gap:11px}
+#panel[hidden]{display:none}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.start{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+select{font:500 16px/1.2 Archivo,Arial,sans-serif;min-height:44px;width:100%;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:#1b1020;color:var(--ink);cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>*{justify-content:center;padding:0 10px}.two [hidden]{display:none}
+@media(max-width:640px){#panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:58%;border-radius:22px 22px 0 0;border-width:1px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}#stage{height:72%}.open #stage{height:42%}}
+.dial{display:grid;justify-items:center;text-align:center}
+.ring{position:relative;width:138px;aspect-ratio:1;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.ring svg{width:100%;height:100%;overflow:visible}
+.ring input{position:absolute;opacity:0;width:1px;height:1px;left:50%;top:50%;pointer-events:none}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;pointer-events:none}
+.ring b{font-weight:500;font-stretch:125%;font-size:23px;line-height:1.15}.ring span{font-size:16px;color:var(--dim);font-variant-numeric:tabular-nums}
+.ring:focus-within{outline:2px solid var(--ink);outline-offset:6px;border-radius:50%}
+.ring{background:radial-gradient(#0d0711d9 45%,#0d071100 72%)}
+.cuts{display:flex;justify-content:center;margin-top:-6px}
+button,.file{font:500 16px/1.2 Archivo,Arial,sans-serif;min-height:44px;padding:0 17px;border:1px solid var(--line);border-radius:99px;background:#1b1020;color:var(--ink);cursor:pointer}
+.cuts button{border-color:transparent;background:none;color:var(--dim);padding:0 9px;font-size:15px}
+.cuts button[aria-pressed=true]{color:var(--ink);border-color:var(--c)}
+button[aria-pressed=true],#play{background:var(--ink);color:#1b0f1f}.cuts button[aria-pressed=true]{background:none}
+button.rec{background:#c9153c;color:#fff}
+.file{position:relative;display:inline-flex;align-items:center}.file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+:focus-visible,.file:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.guard{display:grid;grid-template-columns:1fr auto;gap:0 14px}.guard span{color:var(--dim)}
+.guard input{grid-column:1/-1;width:100%;height:36px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer}
+.guard input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#ff5a3c,#ffe9d2,#38c4ff)}.guard input::-moz-range-track{height:2px;background:linear-gradient(90deg,#ff5a3c,#ffe9d2,#38c4ff)}
+.guard input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-10px}.guard input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink)}
+#curve{width:100%;height:92px;display:block}#curve text{fill:var(--dim);font-size:13px}
+canvas#wave{display:block;width:100%;height:46px;cursor:pointer}
+#msg{margin:0;font-size:15px;color:var(--dim);min-height:1.5em}
+</style></head><body>
+<div class="inst"><canvas id="gl" role="img" aria-label="Un haz de luz blanca atraviesa un cristal y se abre en dos abanicos de color según Foco y Aire"></canvas>
+<div id="stage"><h1>Prisma</h1></div><div id="val" aria-hidden="true"></div>
+<div class="bar"><button id="play">Escuchar</button><button id="menu" aria-expanded="false" aria-controls="panel">Controles</button></div>
+<div id="panel" role="region" aria-label="Controles" hidden>
+<label class="start">Punto de partida<select id="pre"></select></label>
+<div class="main">
+<div class="dial"><div class="ring" id="r-foco"></div><div class="cuts" id="c-foco" role="group" aria-label="Talla de Foco" style="--c:#ff7a3c"></div></div>
+<div class="dial"><div class="ring" id="r-aire"></div><div class="cuts" id="c-aire" role="group" aria-label="Talla de Aire" style="--c:#4fc8ff"></div></div>
+</div>
+<label class="guard">Cuidar las eses<span id="gv"></span><input type="range" id="guard" min="0" max="100"></label>
+<svg id="curve" role="img" aria-label="Cuánto suma Prisma en cada frecuencia"></svg>
+<canvas id="wave" role="img" aria-label="Forma de onda; tocá para moverte"></canvas>
+<div class="two"><button id="orig" aria-pressed="false">Oír original</button><button id="match" aria-pressed="true">Mismo volumen</button></div>
+<div class="two"><span class="file">Cargar audio<input type="file" id="file" accept="audio/*" aria-label="Cargar audio"></span><button id="rec">Grabar voz</button><button id="demo">Usar la demo</button><button id="save" hidden>Descargar</button></div>
+<p id="msg" role="status"></p>
+</div></div>
+<script src="dsp.js"></script><script src="scene.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const CN = { foco: ['Cuerpo', 'Cara', 'Filo'], aire: ['Seda', 'Brillo', 'Cristal'] }, NM = { foco: 'Foco', aire: 'Aire' };
+const P = { 'Voz adelante': { foco: 45, aire: 40, cf: 1, ca: 0, guard: 80 }, 'Aire de estudio': { foco: 12, aire: 65, cf: 2, ca: 2, guard: 85 }, 'Sacar la manta': { foco: 60, aire: 30, cf: 0, ca: 1, guard: 60 }, 'Toque de máster': { foco: 12, aire: 20, cf: 1, ca: 2, guard: 30 } };
+const st = { ...P['Voz adelante'], match: true }, view = { foco: 0, aire: 0, cf: 1, ca: 0, on: 1 };
+let ctx, g = {}, ch, sr, es, buf, pk, dur = 1, on = false, t0 = 0, pos = 0, src, orig = false, mg = 0, dl = null, rec = null, scene = null, maxP = 1;
+const save = () => { try { localStorage.setItem('prisma-1', JSON.stringify(st)); } catch {} };
+const now = () => on ? (((ctx.currentTime - (ctx.outputLatency || 0) - t0) % dur) + dur) % dur : pos;
+
+function audio() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); const G = v => { const n = ctx.createGain(); n.gain.value = v; return n; };
+  g.in = G(1); g.f = G(0); g.a = G(0); g.duck = G(1); g.sum = G(1); g.out = G(1); g.ess = G(0); g.trim = G(.8); g.in.connect(g.sum); g.f.connect(g.duck); g.a.connect(g.duck); g.duck.connect(g.sum); g.ess.connect(g.duck.gain); g.sum.connect(g.out).connect(g.trim).connect(ctx.destination);
+}
+// Al cambiar de talla se arma el filtro nuevo y se cruza con el anterior.
+const flt = {};
+function filters() { for (const [k, c, to] of [['foco', 'cf', g.f], ['aire', 'ca', g.a]]) { const id = st[c]; if (flt[k] && flt[k].id === id) continue; const t = ctx.currentTime, h = DSP.hp(DSP.CUT[k][id], ctx.sampleRate), n = ctx.createIIRFilter(h.b, h.a), v = ctx.createGain(); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(1, t + .04); g.in.connect(n).connect(v).connect(to); const o = flt[k]; if (o) { o.v.gain.setValueAtTime(1, t); o.v.gain.linearRampToValueAtTime(0, t + .04); setTimeout(() => { g.in.disconnect(o.n); o.v.disconnect(); }, 120); } flt[k] = { id, n, v }; } }
+function mix() { const s = (p, v) => p.setTargetAtTime(v, ctx.currentTime, .012); filters(); s(g.f.gain, orig ? 0 : DSP.amount('foco', st.foco)); s(g.a.gain, orig ? 0 : DSP.amount('aire', st.aire)); s(g.ess.gain, -st.guard / 100); s(g.out.gain, orig || !st.match ? 1 : DSP.lin(mg)); }
+let tm; function weigh() { clearTimeout(tm); tm = setTimeout(() => { if (ch) { mg = DSP.match(ch, sr, st, es); mix(); } }, 70); }
+function play(p) { stop(true); const t = ctx.currentTime + .03; t0 = t - p; on = true; src = [[buf, g.in], [ebuf, g.ess]].map(([b, to]) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + .012); s.connect(e).connect(to); s.start(t, Math.min(p, b.duration - .001)); return { s, e }; }); $('play').textContent = 'Parar'; }
+function stop(keep) { if (!on) return; pos = now(); on = false; const t = ctx.currentTime; for (const { s, e } of src) { e.gain.cancelScheduledValues(t); e.gain.setValueAtTime(1, t); e.gain.linearRampToValueAtTime(0, t + .02); s.stop(t + .03); } if (!keep) $('play').textContent = 'Escuchar'; }
+let ebuf;
+function use(c, rate, msg) {
+  stop(); ch = c; sr = rate; es = DSP.esses(ch, sr); buf = ctx.createBuffer(ch.length, ch[0].length, sr); ch.forEach((d, i) => buf.copyToChannel(d, i)); ebuf = ctx.createBuffer(1, es.length, DSP.ER); ebuf.copyToChannel(es, 0); dur = buf.duration; pos = 0;
+  const h = Math.round(sr * .01); pk = new Float32Array(Math.ceil(ch[0].length / h)); for (const d of ch) for (let i = 0; i < d.length; i++) { const k = Math.floor(i / h), v = Math.abs(d[i]); if (v > pk[k]) pk[k] = v; } maxP = .01; for (const v of pk) maxP = Math.max(maxP, v); $('msg').textContent = msg; weigh(); wave();
+}
+const demo = () => use(DSP.demo(ctx.sampleRate).ch, ctx.sampleRate, 'Voz sintética de muestra. Para juzgar el sonido, cargá una voz o una mezcla tuya.');
+
+/* Controles */
+const ARC = 2 * Math.PI * 88 * .75, COL = { foco: ['#ffc566', '#ff5a2e', '#f01657'], aire: ['#a9ffc4', '#33c6ff', '#7a46ff'] };
+for (const k of ['foco', 'aire']) {
+  $('r-' + k).innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g-${k}" x1="0" y1="1" x2="1" y2="0">${COL[k].map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient><filter id="b-${k}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter></defs><g fill="none" stroke-linecap="round" transform="rotate(135 100 100)"><circle cx="100" cy="100" r="88" stroke="#f6eef422" stroke-width="2" stroke-dasharray="${ARC} 999"/><circle class="v" cx="100" cy="100" r="88" stroke="url(#g-${k})" stroke-width="9" filter="url(#b-${k})" opacity=".75"/><circle class="v" cx="100" cy="100" r="88" stroke="url(#g-${k})" stroke-width="4"/></g><circle class="d" r="7" fill="#fff"/></svg><div><b>${NM[k]}</b><span></span></div><input type="range" id="${k}" min="0" max="100" aria-label="${NM[k]}">`;
+  const el = $('r-' + k); let d = null; el.addEventListener('pointerdown', e => { d = [e.clientY - e.clientX, st[k]]; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (d) set({ [k]: Math.round(clamp(d[1] + (d[0] - e.clientY + e.clientX) / (e.shiftKey ? 8 : 2.2), 0, 100)) }); }); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => d = null); el.addEventListener('dblclick', () => set({ [k]: 0 }));
+  $(k).oninput = e => set({ [k]: +e.target.value });
+  const c = k === 'foco' ? 'cf' : 'ca'; $('c-' + k).innerHTML = CN[k].map((n, i) => `<button data-i="${i}">${n}</button>`).join(''); $('c-' + k).onclick = e => { if (e.target.dataset.i) set({ [c]: +e.target.dataset.i }); };
+}
+$('pre').innerHTML = '<option value="" disabled>A tu manera</option>' + Object.keys(P).map(n => `<option>${n}</option>`).join(''); $('pre').onchange = e => { const p = P[e.target.value]; if (p) set(p); };
+$('menu').onclick = () => { const o = $('panel').hidden; $('panel').hidden = !o; $('menu').setAttribute('aria-expanded', o); document.body.classList.toggle('open', o); if (o) { curve(); wave(); } };
+let vt; const show = k => { const v = $('val'); v.textContent = NM[k] + ' ' + $(k).getAttribute('aria-valuetext'); v.classList.add('show'); clearTimeout(vt); vt = setTimeout(() => v.classList.remove('show'), 900); };
+$('guard').oninput = e => set({ guard: +e.target.value });
+function set(o) { Object.assign(st, o); if (orig) orig = false; sync(); weigh(); save(); }
+function sync() {
+  for (const k of ['foco', 'aire']) { const v = st[k], el = $('r-' + k), t = v ? '+' + (DSP.MAX[k] * v / 100).toFixed(1) + ' dB' : 'apagado', a = (135 + 270 * v / 100) * Math.PI / 180; el.querySelector('span').textContent = t; $(k).value = v; $(k).setAttribute('aria-valuetext', t); for (const c of el.querySelectorAll('.v')) { c.setAttribute('stroke-dasharray', `${ARC * v / 100} 999`); c.style.visibility = v ? '' : 'hidden'; } const d = el.querySelector('.d'); d.setAttribute('cx', 100 + 88 * Math.cos(a)); d.setAttribute('cy', 100 + 88 * Math.sin(a)); [...$('c-' + k).children].forEach((b, i) => b.setAttribute('aria-pressed', i === st[k === 'foco' ? 'cf' : 'ca'])); }
+  $('guard').value = st.guard; $('gv').textContent = st.guard ? st.guard + ' %' : 'apagado'; $('guard').setAttribute('aria-valuetext', $('gv').textContent); $('orig').setAttribute('aria-pressed', orig); $('match').setAttribute('aria-pressed', st.match); $('pre').value = Object.keys(P).find(n => Object.keys(P[n]).every(k => P[n][k] === st[k])) || '';
+  if (ctx) mix(); curve();
+}
+function curve() {
+  const s = $('curve'), w = s.clientWidth, h = 92; if (!w) return; const X = f => Math.log(f / 60) / Math.log(20000 / 60) * w, Y = d => h - 26 - d / 20 * (h - 34), r = ctx ? ctx.sampleRate : 48000; let d = ''; for (let i = 0; i <= 120; i++) { const f = 60 * Math.pow(20000 / 60, i / 120); d += (i ? 'L' : 'M') + X(f).toFixed(1) + ' ' + Y(DSP.response(f, r, st)).toFixed(1); }
+  s.innerHTML = [0, 6, 12].map(v => `<line x1="0" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f6eef41f"/><text x="0" y="${Y(v) - 4}">${v ? '+' + v + ' dB' : '0'}</text>`).join('') + [[100, '100'], [1000, '1 kHz'], [5000, '5 kHz'], [15000, '15 kHz']].map(([f, t]) => `<text x="${X(f)}" y="${h - 6}" text-anchor="middle">${t}</text>`).join('') + `<defs><linearGradient id="gc"><stop offset=".3" stop-color="#fff"/><stop offset=".65" stop-color="#ff7a3c"/><stop offset="1" stop-color="#4fc8ff"/></linearGradient></defs><path d="${d}" fill="none" stroke="url(#gc)" stroke-width="3"/>`;
+}
+{ // En la escena: arriba del haz se abre Aire, abajo Foco.
+  const c = $('stage'); let d = null; c.addEventListener('pointerdown', e => { const k = e.offsetY < c.clientHeight / 2 ? 'aire' : 'foco'; d = { k, y: e.clientY, v: st[k] }; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (d && Math.abs(e.clientY - d.y) > 3) set({ [d.k]: Math.round(clamp(d.v + (d.k === 'aire' ? d.y - e.clientY : e.clientY - d.y) / c.clientHeight * 220, 0, 100)) }), show(d.k); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => d = null);
+}
+$('orig').onclick = () => { orig = !orig; sync(); }; $('match').onclick = () => { st.match = !st.match; sync(); save(); };
+$('play').onclick = () => { ctx.resume(); on ? stop() : play(pos); }; $('demo').onclick = demo;
+$('wave').onclick = e => { const p = clamp(e.offsetX / $('wave').clientWidth, 0, .999) * dur; on ? play(p) : (pos = p); wave(); };
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('panel').hidden) { $('menu').click(); $('menu').focus(); } if (e.code === 'Space' && !e.target.closest('button,select,input[type=file]')) { e.preventDefault(); $('play').click(); } });
+async function take(ab, name) { try { const b = await ctx.decodeAudioData(ab), n = Math.min(b.length, 300 * b.sampleRate), c = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i).slice(0, n)); if (!c.some(d => d.some(v => Math.abs(v) > .001))) { $('msg').textContent = 'No se escucha nada en ese audio.'; return; } use(c, b.sampleRate, name + (b.length > n ? '. Usé los primeros 5 minutos.' : '')); } catch { $('msg').textContent = 'No se pudo leer ese audio. Probá con WAV o MP3.'; } }
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) { $('msg').textContent = 'Leyendo…'; await take(await f.arrayBuffer(), f.name); } e.target.value = ''; };
+$('rec').onclick = async () => {
+  if (rec) return rec(); stop(); ctx.resume(); let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { $('msg').textContent = e && e.name === 'NotFoundError' ? 'No encontré un micrófono.' : 'El micrófono no está disponible acá. Si recién lo permitiste, probá de nuevo; si no, cargá un audio.'; return; }
+  const parts = [], r = new MediaRecorder(s), t1 = performance.now(), b = $('rec'), tick = setInterval(() => { const t = (performance.now() - t1) / 1000; b.textContent = `Terminar (${Math.floor(t)} s)`; if (t > 90 && rec) rec(); }, 200); rec = () => { clearInterval(tick); rec = null; if (r.state !== 'inactive') r.stop(); };
+  r.ondataavailable = e => parts.push(e.data); r.onstop = async () => { clearInterval(tick); rec = null; s.getTracks().forEach(t => t.stop()); b.classList.remove('rec'); b.textContent = 'Grabar voz'; await take(await new Blob(parts, { type: r.mimeType }).arrayBuffer(), 'Tu grabación'); }; b.classList.add('rec'); b.textContent = 'Terminar (0 s)'; $('msg').textContent = 'Grabando…'; r.start();
+};
+$('save').onclick = async () => { const y = DSP.render(ch, sr, st, es), G = st.match ? DSP.lin(mg) : 1; let m = 0; for (const c of y) for (const v of c) m = Math.max(m, Math.abs(v)); const k = Math.min(G, .97 / m); for (const c of y) for (let i = 0; i < c.length; i++) c[i] *= k; try { await dl.save({ filename: 'prisma.zip', data: new Blob(DSP.zip1('prisma.wav', DSP.wav24(y, sr))) }); } catch { $('msg').textContent = 'No se guardó el archivo.'; } };
+
+/* Dibujo */
+function wave() { const c = $('wave'), w = c.clientWidth, h = c.clientHeight, r = devicePixelRatio || 1; if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); if (!pk) return; const p = now() / dur * w; for (let i = 0; i < w; i += 3) { let v = 0; for (let k = Math.floor(i / w * pk.length); k <= (i + 3) / w * pk.length && k < pk.length; k++) v = Math.max(v, pk[k]); const e = es[Math.min(es.length - 1, Math.floor(i / w * es.length))] > .5; x.fillStyle = e ? '#4fc8ff' : i < p ? '#f6eef4' : '#7c6a80'; const a = Math.max(.7, v / maxP * h * .48); x.fillRect(i, h / 2 - a, 2, 2 * a); } }
+const hist = new Float32Array(64).fill(.35); let idle = 1, T = 0, last = performance.now(), dk = 0;
+function loop() {
+  const t = performance.now(), dt = Math.min(.1, (t - last) / 1000); last = t; const r = $('gl').getBoundingClientRect(), k = 1 - Math.exp(-dt * 9); if (!calm.matches || on) T += dt;
+  view.foco += ((orig ? 0 : st.foco / 100) - view.foco) * k; view.aire += ((orig ? 0 : st.aire / 100) - view.aire) * k; view.cf += (st.cf - view.cf) * k * .7; view.ca += (st.ca - view.ca) * k * .7; idle += ((on ? 0 : 1) - idle) * k;
+  const p = now(); if (pk) for (let i = 0; i < 64; i++) { const q = ((p + (i - 32) * .022) % dur + dur) % dur, v = Math.pow((pk[Math.min(pk.length - 1, Math.floor(q / .01))] || 0) / maxP, .7), b = .34 + .05 * Math.sin(T * .9 + i * .25); hist[i] += (v * (1 - idle) + b * idle - hist[i]) * Math.min(1, dt * 28); }
+  dk += ((on && es ? es[Math.min(es.length - 1, Math.floor(p * DSP.ER))] : 0) - dk) * Math.min(1, dt * 30);
+  if (scene && r.bottom > 0 && !document.hidden) scene.draw({ t: T, foco: view.foco, aire: view.aire, cf: view.cf, ca: view.ca, duck: dk, h: $('stage').clientHeight, guard: st.guard / 100, on: 1, hist }); if (on) wave(); requestAnimationFrame(loop);
+}
+function start(d) {
+  let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem('prisma-1')); } catch {} if (s) for (const k in st) if (typeof s[k] === typeof st[k]) st[k] = s[k]; for (const k of ['cf', 'ca']) st[k] = clamp(Math.round(st[k]), 0, 2);
+  audio(); try { scene = Scene($('gl')); } catch (e) { console.error(e); } if (!scene) { $('gl').style.opacity = 0; document.querySelector('h1').style.opacity = 1; } if (!scene) $('stage').style.background = 'conic-gradient(from 62deg at 40% 50%,#0d0711 0,#7a46ff 4deg,#33c6ff 12deg,#fff 28deg,#ffc566 34deg,#ff5a2e 46deg,#f01657 56deg,#0d0711 62deg)';
+  demo(); sync(); const ro = new ResizeObserver(() => { wave(); curve(); }); ro.observe($('wave')); ro.observe($('curve')); loop();
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st })); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+window.claude?.use?.('downloads').then(d => { if (d) { dl = d; $('save').hidden = false; } }).catch(() => {});
+}
+</script></body></html>
