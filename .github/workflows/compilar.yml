@@ -52,3 +52,24 @@ jobs:
         with:
           name: Prisma-Windows-VST3
           path: build/Prisma_artefacts/Release/VST3
+  borrador:
+    # Deja el instalador en un borrador de release. Publicarlo es un paso a mano; una versión ya publicada no se toca.
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Prisma-instalador-Windows
+          path: salida
+      - shell: bash
+        run: |
+          f=$(ls salida/Prisma-*-Windows.exe); v=$(basename "$f" | cut -d- -f2); sha256sum "$f"
+          estado=$(gh release list --json tagName,isDraft --jq ".[] | select(.tagName == \"v$v\") | .isDraft")
+          if [ "$estado" = false ]; then echo "La v$v ya está publicada: subí el número de versión."; exit 0; fi
+          if [ -z "$estado" ]; then gh release create "v$v" --draft --target "$GITHUB_SHA" --title "Prisma $v" --notes "VST3 de 64 bits para Windows. Cerrá FL Studio, abrí el instalador y después buscá plugins nuevos en Options > Manage plugins."; fi
+          gh release upload "v$v" "$f" --clobber
