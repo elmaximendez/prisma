@@ -11,7 +11,7 @@ struct Voice { // vocales y eses sintéticas
         const float w = r.nextFloat() * 2 - 1, nz = w - hp; hp = w; return (float) (x * .22 * jmin(1., u / .04) * jmin(1., (len - u) / .08)) + (u < .1 && i % 2 == 0 ? nz * .10f : 0.f);
     }
 };
-struct Win : DocumentWindow { explicit Win(Component* c) : DocumentWindow("Prisma", Colours::black, 0) { setUsingNativeTitleBar(false); setTitleBarHeight(0); setContentOwned(c, true); setTopLeftPosition(0, 0); setVisible(true); } };
+struct Win : DocumentWindow { explicit Win(Component* c) : DocumentWindow("Prisma", Colours::black, 0) { setUsingNativeTitleBar(false); setTitleBarHeight(0); setContentOwned(c, true); setTopLeftPosition(0, 0); setVisible(true); } BorderSize<int> getBorderThickness() const override { return {}; } BorderSize<int> getContentComponentBorder() const override { return {}; } };
 struct App : JUCEApplication, private Timer, private Thread {
     App() : Thread("audio") {}
     const String getApplicationName() override { return "PrismaPruebas"; } const String getApplicationVersion() override { return "1"; }

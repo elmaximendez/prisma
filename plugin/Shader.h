@@ -1,5 +1,5 @@
 #pragma once
-// El cristal es la "I" del nombre: facetado, con refracción y dispersión, y la luz que lo atraviesa. Igual al de prototipo/scene.js.
+// El cristal es la "I" del nombre: facetado, con refracción y dispersión, y la luz que lo atraviesa. Es el de prototipo/scene.js, con el reflejo de las letras más suave.
 static const char* const kPrismaShader = R"glsl(#version 150
 out vec4 O;
 uniform vec2 R,C; uniform sampler2D W; uniform float V,Z,FL, T,F,A,CF,CA,D,ON,P; uniform float H[64];
@@ -68,6 +68,8 @@ vec3 light(vec2 q,out float dust,out float y){
   }
   dust+=halo*3.*(.3+L); return c;
 }
+// En el reflejo promedia cuatro lecturas para que el desenfoque no se vea en cuadraditos.
+float lw(vec2 u,float l){if(l<=0.)return textureLod(W,u,0.).r;vec2 e=exp2(l)*.75/vec2(textureSize(W,0));return .25*(textureLod(W,u+e,l).r+textureLod(W,u-e,l).r+textureLod(W,u+vec2(e.x,-e.y),l).r+textureLod(W,u+vec2(-e.x,e.y),l).r);}
 void main(){
   // V: alto de la escena; lo que queda debajo es el piso, que la refleja.
   vec2 p=vec2(2.*gl_FragCoord.x-R.x,2.*(gl_FragCoord.y-R.y+V)-V)/V*Z; cut();
@@ -77,7 +79,7 @@ void main(){
   vec3 li=light(q,dust,y);
   // Letras: vidrio oscuro que se enciende con la luz que le pasa cerca.
   vec2 uv=vec2(sp.x/Z*V/R.x*.5+.5,.5-sp.y/Z*.5),px=vec2(0.,.007/Z);
-  float w=textureLod(W,uv,lod).r,up=textureLod(W,uv-px*sign(y),lod).r,L=lev(-q.x),fd=1.-smoothstep(.25,1.05,dep); w*=fd;up*=fd;
+  float w=lw(uv,lod),up=lw(uv-px*sign(y),lod),L=lev(-q.x),fd=1.-smoothstep(.25,1.05,dep); w*=fd;up*=fd;
   vec3 lt=vec3(.075,.056,.095)+vec3(1.,.94,.95)*exp(-abs(y)*5.5)*(.24+.5*L)*exp(-dot(li,vec3(.9)))+li*1.5;
   c+=w*lt+max(w-up,0.)*(vec3(.36,.33,.4)+li*1.5);
   c+=li;

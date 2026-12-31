@@ -2,6 +2,8 @@
 
 Brillo en paralelo para voces y mezclas: tu señal original no se toca, solo se le suma luz.
 
+![Prisma](docs/pantalla.png)
+
 - `motor/Prisma.h`: el sonido, en C++17 y sin dependencias.
 - `motor/pruebas.cpp`: pruebas del motor. `motor/comparar.js` lo compara con el de la demo web.
 - `plugin/`: el VST3 y su ventana (JUCE 8 y OpenGL).
